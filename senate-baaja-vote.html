@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAAJA Senate vote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@144,700&family=Inter:wght@400;500;600;700&family=Jost:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#111827; --muted:#6B7280; --grid:#E4D8DB; --red:#C71E1D; --bg:#FFF1F2; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+  #stage{margin:0 auto;padding:8px;text-align:center;position:relative}
+  canvas{display:inline-block;max-width:100%;height:auto;touch-action:pan-y;
+    box-shadow:0 1px 3px rgba(17,24,39,.10)}
+  #controls{margin:14px auto 30px;padding:0 8px;box-sizing:border-box;text-align:left}
+  .ctlrow{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px}
+  .ctllab{flex:0 0 84px;font:500 11.5px/1.4 'Inter',sans-serif;color:#9CA3AF;
+    letter-spacing:.06em;text-transform:uppercase}
+  .ctlrow button{font:600 12.5px/1 'Inter',system-ui,sans-serif;
+    color:#374151;background:transparent;border:1px solid #D9C7CB;border-radius:7px;
+    padding:8px 11px;cursor:pointer}
+  .ctlrow button:hover{border-color:var(--red);color:var(--red)}
+  #bar button.on{border-color:var(--red);color:#fff;background:var(--red)}
+  #bar button.dl{margin-left:auto;border-color:#B9A6AA;font-weight:700}
+  #bar button.dl:hover{background:var(--red);border-color:var(--red);color:#fff}
+  .ctlwarn{flex:1 0 100%;font:500 11.5px/1.4 'Inter',sans-serif;color:var(--red);margin-left:84px}
+  #copytext{margin-top:14px;font:400 12px/1.55 'Inter',sans-serif;color:#767C86}
+  #copytext p{margin:0 0 4px}
+  #copytext .ct-head{color:#111827;font-weight:600}
+  #copytext a{color:#767C86}
+  #tip{position:absolute;pointer-events:none;display:none;background:#fff;color:#111827;
+    border:1px solid #E4D8DB;border-radius:7px;padding:7px 10px;text-align:left;
+    font:500 12.5px/1.4 'Inter',sans-serif;box-shadow:0 2px 8px rgba(17,24,39,.12);white-space:nowrap}
+  #tip b{font-weight:700}
+  body.embed #controls{display:none}
+  table.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div id="stage"><canvas id="cv"></canvas><div id="tip"></div></div>
+
+<div id="controls">
+  <div class="ctlrow" id="copyrow">
+    <span class="ctllab">Copy</span>
+    <button id="cptext">Chart text</button>
+    <button id="cpdata">Data table</button>
+    <span class="ctlwarn" id="cpsaid"></span>
+  </div>
+  <div class="ctlrow" id="bar">
+    <span class="ctllab">View</span>
+    <button data-m="substack">Substack 1456</button>
+    <button data-m="vertical">Vertical 9:16</button>
+    <button data-m="square">Square 1:1</button>
+    <button id="dl" class="dl">Download PNG</button>
+  </div>
+  <div id="copytext"></div>
+</div>
+
+<table class="sr" id="srtable"></table>
+
+<script>
+/* ============================================================================
+   CHART CONFIG
+   A hemicycle ("parliament") dot chart: one dot per senator. The house chart
+   template has no seat-chart type, so this page reuses its tokens, frames,
+   logo, footer rules and controls around a purpose-built renderer.
+   ========================================================================= */
+const CHART = {
+  headline: 'The Senate passed BAAJA 62–33, with 15 Democrats and independents voting yes',
+  subhead: 'Senate vote on final passage of the Bipartisan American Affordability and Jobs Act, Nov. 19, 2026. Each dot is one senator',
+  source: 'U.S. Senate, Roll Call Vote No. 270, 119th Congress, 2nd Session (on BAAJA as a Senate amendment to H.R. 2347)',
+  sourceUrl: 'https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00270.htm',
+  note: '*Independents Angus King (Maine, yea) and Bernie Sanders (Vt., nay) caucus with Democrats and are counted with them. ' +
+        'The two Republican nays were Josh Hawley (Mo.) and Mike Rounds (S.D.). ' +
+        'Hollow dots are senators who did not vote: four Republicans and one Democrat.',
+  sponsors: [
+    { name:'Shelley Moore Capito', party:'R', state:'W.Va.' },
+    { name:'Mike Lee',             party:'R', state:'Utah'  },
+    { name:'Martin Heinrich',      party:'D', state:'N.M.'  },
+    { name:'Sheldon Whitehouse',   party:'D', state:'R.I.'  }
+  ],
+  result: { yea:62, nay:33, nv:5, verdict:'Passed' },
+  /* Seats fill left to right in this order. Party is the primary grouping
+     (Democrats left, Republicans right) and the two yea blocs meet in the
+     middle, so the bipartisan majority reads as one contiguous arc. */
+  groups: [
+    { key:'dnay', party:'D', vote:'Nay',        n:31 },
+    { key:'dnv',  party:'D', vote:'Not voting', n:1  },
+    { key:'dyea', party:'D', vote:'Yea',        n:15 },
+    { key:'ryea', party:'R', vote:'Yea',        n:47 },
+    { key:'rnv',  party:'R', vote:'Not voting', n:4  },
+    { key:'rnay', party:'R', vote:'Nay',        n:2  }
+  ],
+  rows: 5
+};
+
+/* Standard news red and blue for yea; lighter tints of each for nay; a hollow
+   ring in the party colour for not voting. The red is the house red. */
+const PARTY = {
+  D: { name:'Democrats & independents', short:'Democrats*', solid:'#1F5FB0', light:'#A9C4EA' },
+  R: { name:'Republicans',              short:'Republicans', solid:'#C71E1D', light:'#F2A9A8' }
+};
+
+const T = {
+  bg:'#FFF1F2', ink:'#111827', muted:'#6B7280', faint:'#767C86', grid:'#E4D8DB', red:'#C71E1D',
+  fTitle:"'Fraunces',Georgia,'Times New Roman',serif", headWeight:700,
+  fBody:"'Inter',system-ui,-apple-system,sans-serif",
+  fLogo:"'Jost',system-ui,-apple-system,sans-serif",
+  szHead:25, szSub:14.5, szLabel:13.5, szFoot:11.5, szSpon:13, pad:26, gap:9
+};
+
+const PRESETS = {
+  substack: { w:1456, h:900,  s:1.55, ex:2, hs:1.00, fs:1.00, safe:{t:0,b:0,l:0,r:0} },
+  vertical: { w:1080, h:1920, s:2.00, ex:1, hs:0.78, fs:0.58, safe:{t:150,b:380,l:30,r:110} },
+  square:   { w:1080, h:1080, s:1.65, ex:1, hs:0.94, fs:0.85, safe:{t:16,b:16,l:16,r:16} }
+};
+
+/* ------------------------------------------------------------------------ */
+function colorOf(g){ const p = PARTY[g.party]; return g.vote==='Yea' ? p.solid : g.vote==='Nay' ? p.light : p.solid; }
+function hollow(g){ return g.vote==='Not voting'; }
+
+function wrap(ctx, text, maxW){
+  const words = String(text).split(/\s+/), lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const t = cur ? cur + ' ' + w : w;
+    if(ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+  });
+  if(cur) lines.push(cur);
+  return lines;
+}
+
+function drawSpaced(ctx, text, x, y, sp){
+  let cx = x;
+  for(const ch of text){ ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + sp; }
+  return cx - x - sp;
+}
+function measureSpaced(ctx, text, sp){
+  let w = 0; for(const ch of text) w += ctx.measureText(ch).width + sp; return w - sp;
+}
+function logoHeight(P){ return T.szFoot*P.s*P.fs*3.6; }
+function drawLogo(ctx, xRight, yBottom, h){
+  const sq = h, words = ['ECON','CHRIS','CLARKE'];
+  const tSize = h*0.268, tSp = h*0.026, lineH = tSize*1.395, gap = h*0.15;
+  ctx.font = '700 ' + tSize + 'px ' + T.fLogo; ctx.textAlign = 'left';
+  let tw = 0; words.forEach(t => { tw = Math.max(tw, measureSpaced(ctx, t, tSp)); });
+  const total = sq + gap + tw, x = xRight - total, y = yBottom - h;
+  ctx.fillStyle = T.red; ctx.fillRect(x, y, sq, sq);
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.lineWidth = sq*0.095;
+  const ax = x + sq*0.215, ay = y + sq*0.845;
+  ctx.beginPath(); ctx.moveTo(ax, y + sq*0.105); ctx.lineTo(ax, ay); ctx.lineTo(x + sq*0.905, ay); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(x + sq*0.30, y + sq*0.82); ctx.lineTo(x + sq*0.80, y + sq*0.14);
+  ctx.moveTo(x + sq*0.24, y + sq*0.26); ctx.lineTo(x + sq*0.88, y + sq*0.70);
+  ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = T.red; ctx.font = '700 ' + tSize + 'px ' + T.fLogo;
+  const capH = tSize*0.72, top = y + (h - ((words.length-1)*lineH + capH))/2;
+  words.forEach((t,i) => drawSpaced(ctx, t, x + sq + gap, top + capH + i*lineH, tSp));
+  return total;
+}
+
+/* Seat geometry: rows of dots on concentric half-circles, seats per row in
+   proportion to the row's radius, then every seat sorted by angle so each
+   group fills a radial wedge — the layout news outlets use for a chamber. */
+function seatLayout(total, rows, r0frac){
+  const radii = [];
+  for(let i = 0; i < rows; i++) radii.push(r0frac + (1 - r0frac) * i/(rows-1));
+  const sumR = radii.reduce((a,b)=>a+b,0);
+  let counts = radii.map(r => Math.round(total * r/sumR));
+  let diff = total - counts.reduce((a,b)=>a+b,0);
+  for(let i = rows-1; diff !== 0; i = (i-1+rows)%rows){ counts[i] += Math.sign(diff); diff -= Math.sign(diff); }
+  const seats = [];
+  radii.forEach((r,i) => {
+    const n = counts[i];
+    for(let j = 0; j < n; j++){
+      const a = Math.PI - (n === 1 ? Math.PI/2 : Math.PI * j/(n-1));
+      seats.push({ r, a });
+    }
+  });
+  seats.sort((p,q) => (q.a - p.a) || (p.r - q.r));
+  return { seats, rowGap:(1 - r0frac)/(rows-1), counts };
+}
+
+const TOTAL = CHART.groups.reduce((a,g)=>a+g.n, 0);
+const LAYOUT = seatLayout(TOTAL, CHART.rows, 0.40);
+(function assign(){
+  let k = 0;
+  CHART.groups.forEach(g => { for(let i = 0; i < g.n; i++) LAYOUT.seats[k++].g = g; });
+})();
+
+/* ------------------------------------------------------------------------ */
+let MODE = 'substack', HOVER = null, HITS = [];
+const cv = document.getElementById('cv');
+
+function render(ctx, P, forExport){
+  const W = P.w, H = P.h, s = P.s, pad = T.pad*s, safe = P.safe, hz = s*P.hs, fz = s*P.fs;
+  const L = safe.l + pad, R = W - safe.r - pad, innerW = R - L;
+  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+
+  /* Headline + subhead */
+  let y = safe.t + pad;
+  ctx.fillStyle = T.ink; ctx.textAlign = 'left';
+  ctx.font = T.headWeight + ' ' + (T.szHead*hz) + 'px ' + T.fTitle;
+  wrap(ctx, CHART.headline, innerW).forEach(l => { y += T.szHead*hz*1.16; ctx.fillText(l, L, y); });
+  y += T.gap*hz*0.6;
+  ctx.fillStyle = T.muted; ctx.font = '400 ' + (T.szSub*hz) + 'px ' + T.fBody;
+  wrap(ctx, CHART.subhead, innerW).forEach(l => { y += T.szSub*hz*1.38; ctx.fillText(l, L, y); });
+
+  /* Sponsors strip: four entries, one row where they fit, else two columns. */
+  y += T.gap*s*1.6;
+  const sz = T.szSpon*hz;
+  ctx.font = '600 ' + (sz*0.82) + 'px ' + T.fBody; ctx.fillStyle = T.muted;
+  y += sz;
+  drawSpaced(ctx, 'SPONSORS', L, y, sz*0.08);
+  y += sz*0.55;
+  const tagFont = '700 ' + (sz*0.86) + 'px ' + T.fBody, nameFont = '600 ' + sz + 'px ' + T.fBody;
+  const items = CHART.sponsors.map(sp => {
+    const tag = sp.party + '-' + sp.state;
+    ctx.font = tagFont; const tw = ctx.measureText(tag).width + sz*0.9;
+    ctx.font = nameFont; const nw = ctx.measureText(sp.name).width;
+    return { sp, tag, tw, nw, w: nw + sz*0.55 + tw };
+  });
+  const gapX = sz*1.6, rowH = sz*1.95;
+  const oneRow = items.reduce((a,it)=>a+it.w,0) + gapX*(items.length-1) <= innerW;
+  const colW = oneRow ? null : innerW/2;
+  items.forEach((it, i) => {
+    let x, yy;
+    if(oneRow){ x = L + items.slice(0,i).reduce((a,o)=>a+o.w+gapX,0); yy = y; }
+    else { x = L + (i%2)*colW; yy = y + Math.floor(i/2)*rowH; }
+    const cy = yy + rowH/2;
+    ctx.font = nameFont; ctx.fillStyle = T.ink; ctx.textAlign = 'left';
+    ctx.fillText(it.sp.name, x, cy + sz*0.36);
+    const tx = x + it.nw + sz*0.55, th = sz*1.35;
+    ctx.fillStyle = PARTY[it.sp.party].solid;
+    roundRect(ctx, tx, cy - th/2, it.tw, th, th*0.28); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = tagFont; ctx.textAlign = 'center';
+    ctx.fillText(it.tag, tx + it.tw/2, cy + sz*0.31);
+  });
+  y += oneRow ? rowH : rowH*2;
+  ctx.textAlign = 'left';
+
+  /* Footer block height (exports carry note + source; web view only the logo). */
+  const fl = footerLines(ctx, P, L, R, forExport);
+  const footH = Math.max(fl.h, logoHeight(P)) + pad*0.4;
+  const bottom = H - safe.b - pad - footH;
+
+  /* Legend: one line per party. */
+  const lz = T.szLabel*s, legRowH = lz*1.9;
+  const legH = legRowH*2;
+
+  /* Arc: as large as width and remaining height allow, centred horizontally,
+     and the arc + legend group centred vertically in the space left. */
+  const top = y + T.gap*s*1.8;
+  const legGap = T.gap*s*3.2;
+  const availH = bottom - top - legH - legGap;
+  const dotPad = 0.06;
+  let Rad = Math.min(innerW/2/(1+dotPad), availH/(1+dotPad*1.2));
+  const groupH = Rad*(1+dotPad) + legGap + legH;
+  /* Slack goes mostly below the group on tall frames, so the chamber sits
+     under the sponsors rather than floating mid-frame. */
+  const y0 = top + Math.max(0, (bottom - top - groupH)*0.35);
+  const cx = (L + R)/2, cy = y0 + Rad*(1+dotPad);
+  const dotR = Rad * LAYOUT.rowGap * 0.40;
+
+  HITS = [];
+  LAYOUT.seats.forEach(st => {
+    const px = cx + Math.cos(st.a)*st.r*Rad, py = cy - Math.sin(st.a)*st.r*Rad;
+    const g = st.g, dim = HOVER && HOVER !== g.key;
+    ctx.globalAlpha = dim ? 0.28 : 1;
+    ctx.beginPath(); ctx.arc(px, py, hollow(g) ? dotR*0.86 : dotR, 0, Math.PI*2);
+    if(hollow(g)){ ctx.lineWidth = dotR*0.28; ctx.strokeStyle = colorOf(g); ctx.fillStyle = T.bg; ctx.fill(); ctx.stroke(); }
+    else { ctx.fillStyle = colorOf(g); ctx.fill(); }
+    HITS.push({ x:px, y:py, r:dotR*1.25, g });
+  });
+  ctx.globalAlpha = 1;
+
+  /* Result in the well of the chamber. */
+  const r0 = LAYOUT.seats.reduce((m,st)=>Math.min(m, st.r), 1) * Rad - dotR;
+  ctx.textAlign = 'center';
+  const big = Math.min(r0*0.56, T.szHead*s*1.9);
+  ctx.fillStyle = T.muted; ctx.font = '600 ' + (big*0.30) + 'px ' + T.fBody;
+  const vt = CHART.result.verdict.toUpperCase();
+  const vw = measureSpaced(ctx, vt, big*0.03);
+  drawSpaced(ctx, vt, cx - vw/2, cy - big*1.02, big*0.03);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = T.ink; ctx.font = T.headWeight + ' ' + big + 'px ' + T.fTitle;
+  ctx.fillText(CHART.result.yea + '–' + CHART.result.nay, cx, cy - big*0.12);
+
+  /* Legend */
+  let ly = cy + legGap;
+  ['D','R'].forEach(pk => {
+    const p = PARTY[pk];
+    const gs = ['Yea','Nay','Not voting'].map(v => CHART.groups.find(g => g.party===pk && g.vote===v));
+    const parts = [];
+    ctx.font = '700 ' + lz + 'px ' + T.fBody;
+    parts.push({ kind:'head', text:p.short, w: ctx.measureText(p.short).width + lz*0.9 });
+    gs.forEach(g => {
+      const t1 = g.vote + ' ', t2 = String(g.n);
+      ctx.font = '500 ' + lz + 'px ' + T.fBody; const w1 = ctx.measureText(t1).width;
+      ctx.font = '700 ' + lz + 'px ' + T.fBody; const w2 = ctx.measureText(t2).width;
+      parts.push({ kind:'item', g, t1, t2, w1, w2, w: lz*1.25 + w1 + w2 + lz*1.2 });
+    });
+    const tw = parts.reduce((a,pt)=>a+pt.w,0) - lz*1.2;
+    let x = cx - tw/2; const by = ly + lz*0.36;
+    parts.forEach(pt => {
+      ctx.textAlign = 'left';
+      if(pt.kind === 'head'){
+        ctx.fillStyle = T.ink; ctx.font = '700 ' + lz + 'px ' + T.fBody; ctx.fillText(pt.text, x, by);
+      } else {
+        const g = pt.g, rr = lz*0.42;
+        ctx.globalAlpha = HOVER && HOVER !== g.key ? 0.35 : 1;
+        ctx.beginPath(); ctx.arc(x + rr, ly, hollow(g) ? rr*0.86 : rr, 0, Math.PI*2);
+        if(hollow(g)){ ctx.lineWidth = rr*0.3; ctx.strokeStyle = colorOf(g); ctx.fillStyle = T.bg; ctx.fill(); ctx.stroke(); }
+        else { ctx.fillStyle = colorOf(g); ctx.fill(); }
+        ctx.globalAlpha = 1;
+        const tx = x + lz*1.25;
+        ctx.fillStyle = T.muted; ctx.font = '500 ' + lz + 'px ' + T.fBody; ctx.fillText(pt.t1, tx, by);
+        ctx.fillStyle = T.ink;   ctx.font = '700 ' + lz + 'px ' + T.fBody; ctx.fillText(pt.t2, tx + pt.w1, by);
+      }
+      x += pt.w;
+    });
+    ly += legRowH;
+  });
+
+  /* Footer */
+  const fy = H - safe.b - pad + T.szFoot*fz*0.2;
+  const logoW = drawLogo(ctx, R, fy + T.szFoot*fz*0.3, logoHeight(P));
+  ctx.textAlign = 'left'; ctx.fillStyle = T.faint; ctx.font = '400 ' + (T.szFoot*fz) + 'px ' + T.fBody;
+  let fyy = fy;
+  for(let i = fl.lines.length - 1; i >= 0; i--){ ctx.fillText(fl.lines[i], L, fyy); fyy -= fl.lh; }
+}
+
+function footerLines(ctx, P, L, R, forExport){
+  const fz = P.s*P.fs, lh = T.szFoot*fz*1.45;
+  if(!forExport) return { lines:[], lh, h:0 };
+  ctx.font = '400 ' + (T.szFoot*fz) + 'px ' + T.fBody;
+  const maxW = (R - L) - logoHeight(P)*3.4;
+  const lines = wrap(ctx, 'Note: ' + CHART.note, maxW).concat(wrap(ctx, 'Source: ' + CHART.source, maxW));
+  return { lines, lh, h: lines.length*lh };
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h); ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r); ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y); ctx.closePath();
+}
+
+/* ------------------------------------------------------------------------ */
+function draw(){
+  const P = PRESETS[MODE];
+  cv.width = P.w; cv.height = P.h;
+  render(cv.getContext('2d'), P, document.body.classList.contains('embed'));
+  const maxH = window.innerHeight * (MODE === 'vertical' ? 0.92 : 0.86);
+  const wpx = Math.min(P.w, window.innerWidth - 16, maxH * P.w/P.h);
+  cv.style.width = wpx + 'px';
+  document.getElementById('controls').style.maxWidth = Math.max(wpx, 320) + 'px';
+  document.querySelectorAll('#bar button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === MODE));
+}
+
+function setMode(m){
+  if(!PRESETS[m]) return; MODE = m; HOVER = null; tip.style.display = 'none'; draw();
+}
+
+function download(){
+  const P = PRESETS[MODE], ex = P.ex || 1;
+  const c = document.createElement('canvas'); c.width = P.w*ex; c.height = P.h*ex;
+  const ctx = c.getContext('2d'); ctx.scale(ex, ex);
+  const saved = HOVER; HOVER = null;
+  render(ctx, P, true);
+  HOVER = saved;
+  c.toBlob(b => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = 'senate-baaja-vote-' + MODE + '.png'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+}
+
+/* Hover / tap: identify the bloc under the pointer and emphasise it. */
+const tip = document.getElementById('tip');
+function pointer(e){
+  const rect = cv.getBoundingClientRect(), k = cv.width / rect.width;
+  const x = (e.clientX - rect.left)*k, y = (e.clientY - rect.top)*k;
+  let hit = null;
+  for(const h of HITS){ if((h.x-x)**2 + (h.y-y)**2 <= h.r*h.r){ hit = h; break; } }
+  const key = hit ? hit.g.key : null;
+  if(key !== HOVER){ HOVER = key; draw(); }
+  if(hit){
+    const g = hit.g;
+    tip.innerHTML = '<b>' + PARTY[g.party].name + '</b><br>' + g.vote + ': <b>' + g.n + '</b>';
+    const sr = document.getElementById('stage').getBoundingClientRect();
+    tip.style.left = (e.clientX - sr.left + 14) + 'px';
+    tip.style.top  = (e.clientY - sr.top + 14) + 'px';
+    tip.style.display = 'block';
+  } else tip.style.display = 'none';
+}
+cv.addEventListener('mousemove', pointer);
+cv.addEventListener('click', pointer);
+cv.addEventListener('mouseleave', () => { tip.style.display = 'none'; if(HOVER){ HOVER = null; draw(); } });
+
+/* Copy buttons and the selectable text block under the chart. */
+function chartText(){
+  return [CHART.headline, CHART.subhead,
+    'Sponsors: ' + CHART.sponsors.map(s => s.name + ' (' + s.party + '-' + s.state + ')').join(', '),
+    'Note: ' + CHART.note, 'Source: ' + CHART.source + (CHART.sourceUrl ? ' ' + CHART.sourceUrl : '')].join('\n');
+}
+function dataTSV(){
+  const rows = [['Party','Yea','Nay','Not voting','Total']];
+  ['D','R'].forEach(pk => {
+    const n = v => CHART.groups.find(g => g.party===pk && g.vote===v).n;
+    rows.push([PARTY[pk].name, n('Yea'), n('Nay'), n('Not voting'), n('Yea')+n('Nay')+n('Not voting')]);
+  });
+  rows.push(['Total', CHART.result.yea, CHART.result.nay, CHART.result.nv, TOTAL]);
+  return rows.map(r => r.join('\t')).join('\n');
+}
+function copy(text, what){
+  const said = document.getElementById('cpsaid');
+  const done = () => { said.textContent = what + ' copied.'; setTimeout(() => said.textContent = '', 2200); };
+  if(navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => { said.textContent = 'Copy was blocked by the browser.'; });
+}
+document.getElementById('cptext').onclick = () => copy(chartText(), 'Chart text');
+document.getElementById('cpdata').onclick = () => copy(dataTSV(), 'Data table');
+document.getElementById('dl').onclick = download;
+document.querySelectorAll('#bar button[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+(function copyBlock(){
+  const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const src = CHART.sourceUrl ? '<a href="' + CHART.sourceUrl + '" target="_blank" rel="noopener">' + esc(CHART.source) + '</a>' : esc(CHART.source);
+  document.getElementById('copytext').innerHTML =
+    '<p>Note: ' + esc(CHART.note) + '</p><p>Source: ' + src + '</p>';
+  const rows = dataTSV().split('\n').map(r => r.split('\t'));
+  document.getElementById('srtable').innerHTML = '<caption>' + esc(CHART.headline) + '</caption>' +
+    rows.map((r,i) => '<tr>' + r.map(c => i ? '<td>' + esc(c) + '</td>' : '<th>' + esc(c) + '</th>').join('') + '</tr>').join('');
+})();
+
+(function init(){
+  const q = new URLSearchParams(location.search);
+  if(q.get('embed') === '1') document.body.classList.add('embed');
+  const asked = q.get('mode');
+  MODE = asked && PRESETS[asked] ? asked : (window.innerWidth < 700 ? 'vertical' : 'substack');
+  const fonts = ['700 40px Fraunces','400 20px Inter','500 20px Inter','600 20px Inter','700 20px Inter','700 20px Jost'];
+  draw();
+  if(document.fonts && document.fonts.load){
+    Promise.all(fonts.map(f => document.fonts.load(f))).then(draw, draw);
+    document.fonts.ready.then(draw);
+  }
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 80); });
+})();
+</script>
+</body>
+</html>
