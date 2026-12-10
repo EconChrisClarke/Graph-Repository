@@ -24,6 +24,8 @@ subfolder with the source data and the script used to compute the numbers.
 | The average car on the road is nearly 13 years old, a record | [average-vehicle-age.html](https://econchrisclarke.github.io/Graph-Repository/average-vehicle-age.html) | [folder](average-vehicle-age/) |
 | Wages quadrupled since 1980. New car prices only doubled | [wages-vs-new-car-prices.html](https://econchrisclarke.github.io/Graph-Repository/wages-vs-new-car-prices.html) | [folder](wages-vs-new-car-prices/) |
 | Light trucks went from a third of new vehicle sales to over 80% | [light-trucks-vs-cars-new-sales.html](https://econchrisclarke.github.io/Graph-Repository/light-trucks-vs-cars-new-sales.html) | [folder](light-trucks-vs-cars-new-sales/) |
+| In 98 years of Oscars, Scots have 11 acting nominations, and six of them are Deborah Kerr's (table) | [scottish-oscar-acting-nominees.html](https://econchrisclarke.github.io/Graph-Repository/scottish-oscar-acting-nominees.html) | [folder](scottish-oscar-nominees/) |
+| Scots get about half their population share of Oscar acting nominations, and fewer wins | [scottish-oscar-share-vs-population.html](https://econchrisclarke.github.io/Graph-Repository/scottish-oscar-share-vs-population.html) | [folder](scottish-oscar-nominees/) |
 
 ## Repo layout
 
