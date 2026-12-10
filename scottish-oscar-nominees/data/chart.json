@@ -1,0 +1,31 @@
+{
+ "type": "bar",
+ "headline": "Scots get about half their population share of Oscar acting nominations, and fewer wins",
+ "subhead": "Scotland's share of the main English-speaking countries' population, and of Oscar acting nominations and wins (1929–2026), %",
+ "source": "Academy Awards via DLu/oscar_data; US Census, ONS, NRS, StatCan, ABS, CSO, Stats NZ, UN World Population Prospects 2024",
+ "sourceUrl": "https://github.com/DLu/oscar_data",
+ "note": "Acting = lead and supporting actor and actress, 1,868 nominations and 378 wins. Scottish = born in Scotland, plus Tilda Swinton. Population: US, UK, Canada, Australia, Ireland, New Zealand and the English-speaking Caribbean, 2024-25 (496m). Scotland's share was higher in earlier decades (about 2.5% in 1930), so today's figure understates the gap.",
+ "handle": "@EconChrisClarke",
+ "xType": "category",
+ "categories": [
+  "Population",
+  "Nominations",
+  "Wins"
+ ],
+ "format": {
+  "prefix": "",
+  "suffix": "%",
+  "decimals": 1,
+  "compact": false
+ },
+ "series": [
+  {
+   "name": "Scottish share",
+   "data": [
+    1.12,
+    0.59,
+    0.53
+   ]
+  }
+ ]
+}

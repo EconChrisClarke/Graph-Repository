@@ -1,0 +1,180 @@
+{
+ "headline": "In 98 years of Oscars, Scots have 11 acting nominations, and six of them are Deborah Kerr's",
+ "subhead": "Every Academy Award acting nomination for a Scottish performer, lead and supporting, 1929–2026 ceremonies",
+ "source": "Academy Awards database, via DLu/oscar_data; birthplaces from published biographies",
+ "sourceUrl": "https://github.com/DLu/oscar_data",
+ "note": "Scottish = born in Scotland, plus Tilda Swinton (born in London to a Scottish family; lives in the Highlands). 11 of 1,868 acting nominations; 2 of 378 wins.",
+ "handle": "@EconChrisClarke",
+ "logo": true,
+ "columns": [
+  {
+   "key": "year",
+   "label": "Year",
+   "align": "left",
+   "muted": true
+  },
+  {
+   "key": "name",
+   "label": "Nominee",
+   "align": "left",
+   "strong": true
+  },
+  {
+   "key": "born",
+   "label": "Born",
+   "align": "left",
+   "muted": true
+  },
+  {
+   "key": "film",
+   "label": "Film",
+   "align": "left",
+   "flex": true
+  },
+  {
+   "key": "category",
+   "label": "Category",
+   "align": "left",
+   "muted": true
+  },
+  {
+   "key": "result",
+   "label": "Result",
+   "align": "right"
+  }
+ ],
+ "rows": [
+  {
+   "year": "1949",
+   "name": "Deborah Kerr",
+   "born": "Helensburgh",
+   "category": "Lead actress",
+   "film": "Edward, My Son",
+   "result": "Nominated"
+  },
+  {
+   "year": "1953",
+   "name": "Deborah Kerr",
+   "born": "Helensburgh",
+   "category": "Lead actress",
+   "film": "From Here to Eternity",
+   "result": "Nominated"
+  },
+  {
+   "year": "1956",
+   "name": "Deborah Kerr",
+   "born": "Helensburgh",
+   "category": "Lead actress",
+   "film": "The King and I",
+   "result": "Nominated"
+  },
+  {
+   "year": "1957",
+   "name": "Deborah Kerr",
+   "born": "Helensburgh",
+   "category": "Lead actress",
+   "film": "Heaven Knows, Mr. Allison",
+   "result": "Nominated"
+  },
+  {
+   "year": "1958",
+   "name": "Deborah Kerr",
+   "born": "Helensburgh",
+   "category": "Lead actress",
+   "film": "Separate Tables",
+   "result": "Nominated"
+  },
+  {
+   "year": "1960",
+   "name": "Deborah Kerr",
+   "born": "Helensburgh",
+   "category": "Lead actress",
+   "film": "The Sundowners",
+   "result": "Nominated"
+  },
+  {
+   "year": "1960",
+   "name": "Mary Ure",
+   "born": "Glasgow",
+   "category": "Supporting actress",
+   "film": "Sons and Lovers",
+   "result": "Nominated"
+  },
+  {
+   "year": "1965",
+   "name": "Ian Bannen",
+   "born": "Airdrie",
+   "category": "Supporting actor",
+   "film": "The Flight of the Phoenix",
+   "result": "Nominated"
+  },
+  {
+   "year": "1983",
+   "name": "Tom Conti",
+   "born": "Paisley",
+   "category": "Lead actor",
+   "film": "Reuben, Reuben",
+   "result": "Nominated"
+  },
+  {
+   "year": "1987",
+   "name": "Sean Connery",
+   "born": "Edinburgh",
+   "category": "Supporting actor",
+   "film": "The Untouchables",
+   "result": "Won"
+  },
+  {
+   "year": "2007",
+   "name": "Tilda Swinton",
+   "born": "London",
+   "category": "Supporting actress",
+   "film": "Michael Clayton",
+   "result": "Won"
+  }
+ ],
+ "badge": {
+  "column": "result",
+  "values": [
+   "Won"
+  ]
+ },
+ "compact": [
+  {
+   "key": "year",
+   "label": "Year",
+   "align": "left",
+   "muted": true
+  },
+  {
+   "key": "name",
+   "sub": "born",
+   "label": "Nominee",
+   "align": "left",
+   "strong": true
+  },
+  {
+   "key": "film",
+   "sub": "category",
+   "label": "Film",
+   "align": "left",
+   "flex": true
+  },
+  {
+   "key": "result",
+   "label": "Result",
+   "align": "right"
+  }
+ ],
+ "stack": {
+  "title": "name",
+  "titleAside": "born",
+  "right": "result",
+  "sub": [
+   "year",
+   "film",
+   "category"
+  ]
+ },
+ "rowHighlight": null
+}
