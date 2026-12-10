@@ -51,9 +51,6 @@ for r in rows:
     tr = {'year': r['Year'][:4], 'name': r['Name'], 'born': c['birthplace'],
           'category': CAT[r['CanonicalCategory']], 'film': r['Film'],
           'result': 'Won' if r['Winner'] == 'True' else 'Nominated'}
-    if c['coding'] == 'Scottish-identifying':
-        tr['_note'] = ('Tilda Swinton was born in London to a Scottish Borders family, spent part of her '
-                       'childhood in Scotland and has lived in Nairn for over 20 years.')
     trows.append(tr)
 trows.sort(key=lambda t: t['year'])
 
@@ -63,9 +60,8 @@ table = {
     'subhead': 'Every Academy Award acting nomination for a Scottish performer, lead and supporting, 1929–2026 ceremonies',
     'source': 'Academy Awards database, via DLu/oscar_data; birthplaces from published biographies',
     'sourceUrl': 'https://github.com/DLu/oscar_data',
-    'note': (f'Scottish = born in Scotland, plus Tilda Swinton. David Niven and Donald Crisp, both born in London '
-             f'and both of whom falsely claimed Scottish birthplaces, are excluded. {n_noms} of {len(rows):,} '
-             f'acting nominations; {n_wins} of {len(wins)} wins.'),
+    'note': (f'Scottish = born in Scotland, plus Tilda Swinton (born in London to a Scottish family; lives in '
+             f'the Highlands). {n_noms} of {len(rows):,} acting nominations; {n_wins} of {len(wins)} wins.'),
     'handle': '@EconChrisClarke', 'logo': True,
     'columns': [
         {'key': 'year', 'label': 'Year', 'align': 'left', 'muted': True},
@@ -77,6 +73,12 @@ table = {
     ],
     'rows': trows,
     'badge': {'column': 'result', 'values': ['Won']},
+    'compact': [
+        {'key': 'year', 'label': 'Year', 'align': 'left', 'muted': True},
+        {'key': 'name', 'sub': 'born', 'label': 'Nominee', 'align': 'left', 'strong': True},
+        {'key': 'film', 'sub': 'category', 'label': 'Film', 'align': 'left', 'flex': True},
+        {'key': 'result', 'label': 'Result', 'align': 'right'},
+    ],
     'stack': {'title': 'name', 'titleAside': 'born', 'right': 'result', 'sub': ['year', 'film', 'category']},
     'rowHighlight': None,
 }
@@ -94,25 +96,37 @@ json.dump(table, open(os.path.join(DATA, 'table.json'), 'w'), indent=1, ensure_a
 chart = {
     'type': 'bar',
     'headline': 'Scots get about half their population share of Oscar acting nominations, and fewer wins',
-    'subhead': 'Scottish share, %: Oscar acting nominations and wins, 1929–2026, vs population of the main English-speaking countries',
+    'subhead': "Scotland's share of the main English-speaking countries' population, and of Oscar acting nominations and wins (1929–2026), %",
     'source': ('Academy Awards via DLu/oscar_data; US Census, ONS, NRS, StatCan, ABS, CSO, Stats NZ, '
                'UN World Population Prospects 2024'),
     'sourceUrl': 'https://github.com/DLu/oscar_data',
     'note': (f'Acting = lead and supporting actor and actress, {len(rows):,} nominations and {len(wins)} wins. '
-             f'Scottish = born in Scotland, plus Tilda Swinton; born-in-Scotland only gives '
-             f'{share(born, rows):.1f}% of nominations and {share(born, wins):.1f}% of wins. Population: US, UK, '
+             f'Scottish = born in Scotland, plus Tilda Swinton. Population: US, UK, '
              f'Canada, Australia, Ireland, New Zealand and the English-speaking Caribbean, 2024-25 '
              f'({anglo:.0f}m). Scotland\'s share was higher in earlier decades (about 2.5% in 1930), so '
              f'today\'s figure understates the gap.'),
     'handle': '@EconChrisClarke',
     'xType': 'category',
-    'categories': ['English-speaking population', 'Acting nominations', 'Acting wins'],
+    'categories': ['Population', 'Nominations', 'Wins'],
     'format': {'prefix': '', 'suffix': '%', 'decimals': 1, 'compact': False},
     'series': [{'name': 'Scottish share',
                 'data': [round(pop_share, 2), round(share(scots, rows), 2), round(share(scots, wins), 2)]}],
 }
 cfg = os.path.join(DATA, 'chart.json')
 json.dump(chart, open(cfg, 'w'), indent=1, ensure_ascii=False)
+BARS_OUT = os.path.join(ROOT, 'scottish-oscar-share-vs-population.html')
 if len(sys.argv) > 1:
-    subprocess.run([sys.executable, sys.argv[1], '--config', cfg,
-                    '--out', os.path.join(ROOT, 'scottish-oscar-share-vs-population.html')], check=True)
+    subprocess.run([sys.executable, sys.argv[1], '--config', cfg, '--out', BARS_OUT], check=True)
+    # Phone legibility: with only three bars the template's defaults leave thin bars and
+    # small labels. The template has no config field for this, so scale the category
+    # labels, value labels and bar thickness inside drawHBars for this chart only.
+    h = open(BARS_OUT).read()
+    a = h.index('function drawHBars('); b = h.index('\nfunction ', a + 10)
+    f = h[a:b]
+    f2 = (f.replace("'500 ' + (T.szAxis*s)", "'600 ' + (T.szAxis*s*1.4)")
+           .replace("'700 ' + (T.szLabel*s)", "'700 ' + (T.szLabel*s*1.4)")
+           .replace("T.szAxis*s*0.36", "T.szAxis*s*1.4*0.36")
+           .replace("T.szLabel*s*0.36", "T.szLabel*s*1.4*0.36")
+           .replace("rowH*0.62/nS, T.szLabel*s*2.4", "rowH*0.72/nS, T.szLabel*s*4.4"))
+    assert f2.count('*1.4') >= 4 and '4.4' in f2, 'drawHBars patch did not apply'
+    open(BARS_OUT, 'w').write(h[:a] + f2 + h[b:])

@@ -3,7 +3,7 @@
  "subhead": "Every Academy Award acting nomination for a Scottish performer, lead and supporting, 1929–2026 ceremonies",
  "source": "Academy Awards database, via DLu/oscar_data; birthplaces from published biographies",
  "sourceUrl": "https://github.com/DLu/oscar_data",
- "note": "Scottish = born in Scotland, plus Tilda Swinton. David Niven and Donald Crisp, both born in London and both of whom falsely claimed Scottish birthplaces, are excluded. 11 of 1,868 acting nominations; 2 of 378 wins.",
+ "note": "Scottish = born in Scotland, plus Tilda Swinton (born in London to a Scottish family; lives in the Highlands). 11 of 1,868 acting nominations; 2 of 378 wins.",
  "handle": "@EconChrisClarke",
  "logo": true,
  "columns": [
@@ -130,8 +130,7 @@
    "born": "London",
    "category": "Supporting actress",
    "film": "Michael Clayton",
-   "result": "Won",
-   "_note": "Tilda Swinton was born in London to a Scottish Borders family, spent part of her childhood in Scotland and has lived in Nairn for over 20 years."
+   "result": "Won"
   }
  ],
  "badge": {
@@ -140,6 +139,33 @@
    "Won"
   ]
  },
+ "compact": [
+  {
+   "key": "year",
+   "label": "Year",
+   "align": "left",
+   "muted": true
+  },
+  {
+   "key": "name",
+   "sub": "born",
+   "label": "Nominee",
+   "align": "left",
+   "strong": true
+  },
+  {
+   "key": "film",
+   "sub": "category",
+   "label": "Film",
+   "align": "left",
+   "flex": true
+  },
+  {
+   "key": "result",
+   "label": "Result",
+   "align": "right"
+  }
+ ],
  "stack": {
   "title": "name",
   "titleAside": "born",

@@ -77,7 +77,7 @@ const TABLE = {
  "subhead": "Every Academy Award acting nomination for a Scottish performer, lead and supporting, 1929–2026 ceremonies",
  "source": "Academy Awards database, via DLu/oscar_data; birthplaces from published biographies",
  "sourceUrl": "https://github.com/DLu/oscar_data",
- "note": "Scottish = born in Scotland, plus Tilda Swinton. David Niven and Donald Crisp, both born in London and both of whom falsely claimed Scottish birthplaces, are excluded. 11 of 1,868 acting nominations; 2 of 378 wins.",
+ "note": "Scottish = born in Scotland, plus Tilda Swinton (born in London to a Scottish family; lives in the Highlands). 11 of 1,868 acting nominations; 2 of 378 wins.",
  "handle": "@EconChrisClarke",
  "logo": true,
  "columns": [
@@ -204,8 +204,7 @@ const TABLE = {
    "born": "London",
    "category": "Supporting actress",
    "film": "Michael Clayton",
-   "result": "Won",
-   "_note": "Tilda Swinton was born in London to a Scottish Borders family, spent part of her childhood in Scotland and has lived in Nairn for over 20 years."
+   "result": "Won"
   }
  ],
  "badge": {
@@ -214,6 +213,33 @@ const TABLE = {
    "Won"
   ]
  },
+ "compact": [
+  {
+   "key": "year",
+   "label": "Year",
+   "align": "left",
+   "muted": true
+  },
+  {
+   "key": "name",
+   "sub": "born",
+   "label": "Nominee",
+   "align": "left",
+   "strong": true
+  },
+  {
+   "key": "film",
+   "sub": "category",
+   "label": "Film",
+   "align": "left",
+   "flex": true
+  },
+  {
+   "key": "result",
+   "label": "Result",
+   "align": "right"
+  }
+ ],
  "stack": {
   "title": "name",
   "titleAside": "born",
@@ -351,22 +377,32 @@ function drawBadge(ctx, text, x, cy, k, alignRight){
   ctx.textAlign = 'left';
 }
 
-/* ---- column layout ----------------------------------------------------- */
+/* ---- column layout -----------------------------------------------------
+   A column may carry a `sub` key: a second, muted line under the main value
+   (birthplace under a name, category under a film). Used by the `compact`
+   column set, which is how narrow frames keep a real grid instead of
+   stacking rows and leaving a hole down the middle. */
 function cellFont(c, k){ return (c.strong ? '700 ' : '500 ') + (T.szCell*k) + 'px ' + T.fBody; }
-function columnWidths(ctx, k, innerW){
+function subFont(k){ return '500 ' + (T.szCell*k*0.9) + 'px ' + T.fBody; }
+function columnWidths(ctx, cols, k){
   const gutter = T.gap*k*2.2;
-  const ws = TABLE.columns.map(c => {
+  const ws = cols.map(c => {
     ctx.font = '600 ' + (T.szHeadRow*k) + 'px ' + T.fBody;
-    let w = ctx.measureText(c.label).width;
+    let w = ctx.measureText(c.label || '').width;
     TABLE.rows.forEach(r => {
       const v = cell(r, c.key);
       if(TABLE.badge && c.key === TABLE.badge.column && isBadge(v)) w = Math.max(w, badgeWidth(ctx, v, k));
       else { ctx.font = cellFont(c, k); w = Math.max(w, ctx.measureText(v + (c.strong ? rowMark(r) : '')).width); }
+      if(c.sub){ ctx.font = subFont(k); w = Math.max(w, ctx.measureText(cell(r, c.sub)).width); }
     });
     return w;
   });
-  const total = ws.reduce((a,b)=>a+b,0) + gutter*(ws.length-1);
-  return {ws, gutter, total};
+  return {ws, gutter, total: ws.reduce((x,y)=>x+y,0) + gutter*(ws.length-1)};
+}
+function gridFits(ctx, cols, k, innerW){
+  const cw = columnWidths(ctx, cols, k), flex = cols.findIndex(c => c.flex);
+  if(flex < 0) return cw.total <= innerW;
+  return cw.total - cw.ws[flex] + Math.min(cw.ws[flex], innerW*0.30) <= innerW;
 }
 
 /* ---- draw --------------------------------------------------------------- */
@@ -392,12 +428,9 @@ function draw(ctx, W, H, P){
   const top = y + T.gap*s*2.4;
   const bottom = H - safe.b - pad - footerHeight(ctx, P, L, R) - T.gap*s*2.0;
 
-  /* Columns fit at full size → grid. Otherwise stacked rows. */
-  const cw = columnWidths(ctx, s, innerW);
-  const flex = TABLE.columns.findIndex(c => c.flex);
-  const minFlex = flex >= 0 ? Math.min(cw.ws[flex], innerW*0.22) : 0;
-  const gridFits = flex >= 0 ? (cw.total - cw.ws[flex] + minFlex) <= innerW : cw.total <= innerW;
-  if(gridFits) drawGrid(ctx, P, L, R, top, bottom, cw, flex);
+  /* Full columns if they fit, then the compact two-line grid, then stacked. */
+  if(gridFits(ctx, TABLE.columns, s, innerW)) drawGrid(ctx, P, L, R, top, bottom, TABLE.columns);
+  else if(TABLE.compact && gridFits(ctx, TABLE.compact, s, innerW)) drawGrid(ctx, P, L, R, top, bottom, TABLE.compact);
   else drawStacked(ctx, P, L, R, top, bottom);
 
   drawFooter(ctx, W, H, P, L, R);
@@ -406,45 +439,59 @@ function draw(ctx, W, H, P){
 
 function fitScale(avail, need, s){ return need <= avail ? s : Math.max(s*0.8, s*avail/need); }
 
-function drawGrid(ctx, P, L, R, top, bottom, cw0, flex){
-  const n = TABLE.rows.length;
-  const need = (T.szHeadRow*1.9 + n*T.szCell*2.35) * P.s;
-  const k = fitScale(bottom - top, need, P.s);
-  const cw = columnWidths(ctx, k, R - L);
+function drawGrid(ctx, P, L, R, top, bottom, cols){
+  const n = TABLE.rows.length, two = cols.some(c => c.sub);
+  const perRow = two ? 3.2 : 2.35;
+  const k = fitScale(bottom - top, (T.szHeadRow*1.9 + n*T.szCell*perRow) * P.s, P.s);
+  const cw = columnWidths(ctx, cols, k), flex = cols.findIndex(c => c.flex);
   let ws = cw.ws.slice();
   const innerW = R - L, extra = innerW - cw.total;
-  if(flex >= 0) ws[flex] += extra;                   // flex column absorbs slack or truncates
-  else ws = ws.map(w => w + extra/ws.length);
+  /* Spare width is shared evenly so no one column opens a hole in the
+     middle of the table; only a shortfall goes to the flex column, which
+     then truncates. */
+  if(extra < 0 && flex >= 0) ws[flex] += extra;
+  else {
+    const each = flex >= 0 ? Math.min(extra/ws.length, T.gap*k*2.5) : extra/ws.length;
+    ws = ws.map(w => w + each);
+    if(flex >= 0) ws[flex] += extra - each*ws.length;   // remainder opens before right-aligned columns
+  }
   const xs = []; let x = L;
   ws.forEach(w => { xs.push(x); x += w + cw.gutter; });
 
   const headH = T.szHeadRow*k*1.9;
-  const rowH = Math.min((bottom - top - headH)/n, T.szCell*k*2.6);
+  const rowH = Math.min((bottom - top - headH)/n, T.szCell*k*(perRow + 0.25));
   let y = top;
-
   ctx.font = '600 ' + (T.szHeadRow*k) + 'px ' + T.fBody; ctx.fillStyle = T.muted;
-  TABLE.columns.forEach((c,i) => {
+  cols.forEach((c,i) => {
     ctx.textAlign = c.align === 'right' ? 'right' : 'left';
-    ctx.fillText(c.label, c.align === 'right' ? xs[i] + ws[i] : xs[i], y + T.szHeadRow*k*1.15);
+    ctx.fillText(c.label || '', c.align === 'right' ? xs[i] + ws[i] : xs[i], y + T.szHeadRow*k*1.15);
   });
   ctx.textAlign = 'left';
   y += headH;
   ctx.fillStyle = T.ink; ctx.fillRect(L, y - k*1.2, innerW, k*1.2);
 
   TABLE.rows.forEach((r, ri) => {
-    const cy = y + rowH/2;
     if(rowBand(r)){ ctx.fillStyle = T.band; ctx.fillRect(L - T.gap*k*0.6, y, innerW + T.gap*k*1.2, rowH); }
-    TABLE.columns.forEach((c,i) => {
+    /* Main line and sub line as one block, centred in the row. Cells with no
+       sub line sit on the main line, so everything shares a baseline. */
+    const blockH = two ? T.szCell*k*(0.72 + 1.32) : T.szCell*k*0.72;
+    const base = y + (rowH - blockH)/2 + T.szCell*k*0.72, subBase = base + T.szCell*k*1.32;
+    cols.forEach((c,i) => {
       const v = cell(r, c.key);
       const right = c.align === 'right', xx = right ? xs[i] + ws[i] : xs[i];
-      if(TABLE.badge && c.key === TABLE.badge.column && isBadge(v)){ drawBadge(ctx, v, xx, cy, k, right); return; }
-      ctx.font = cellFont(c, k);
-      ctx.fillStyle = (c.muted || (TABLE.badge && c.key === TABLE.badge.column)) ? T.muted : T.ink;
       ctx.textAlign = right ? 'right' : 'left';
-      const txt = ellipsis(ctx, v + (c.strong ? rowMark(r) : ''), ws[i]);
-      ctx.fillText(txt, xx, cy + T.szCell*k*0.36);
+      if(TABLE.badge && c.key === TABLE.badge.column && isBadge(v)) drawBadge(ctx, v, xx, base - T.szCell*k*0.36, k, right);
+      else {
+        ctx.font = cellFont(c, k);
+        ctx.fillStyle = (c.muted || (TABLE.badge && c.key === TABLE.badge.column)) ? T.muted : T.ink;
+        ctx.fillText(ellipsis(ctx, v + (c.strong ? rowMark(r) : ''), ws[i]), xx, base);
+      }
+      if(c.sub){
+        ctx.font = subFont(k); ctx.fillStyle = T.muted;
+        ctx.fillText(ellipsis(ctx, cell(r, c.sub), ws[i]), xx, subBase);
+      }
+      ctx.textAlign = 'left';
     });
-    ctx.textAlign = 'left';
     y += rowH;
     ctx.fillStyle = ri === n-1 ? T.ink : T.grid;
     const lw = ri === n-1 ? k*1.2 : Math.max(1, k*0.7);

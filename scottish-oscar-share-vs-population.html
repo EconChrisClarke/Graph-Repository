@@ -95,16 +95,16 @@
 const CHART = {
   "type": "bar",
   "headline": "Scots get about half their population share of Oscar acting nominations, and fewer wins",
-  "subhead": "Scottish share, %: Oscar acting nominations and wins, 1929–2026, vs population of the main English-speaking countries",
+  "subhead": "Scotland's share of the main English-speaking countries' population, and of Oscar acting nominations and wins (1929–2026), %",
   "source": "Academy Awards via DLu/oscar_data; US Census, ONS, NRS, StatCan, ABS, CSO, Stats NZ, UN World Population Prospects 2024",
   "sourceUrl": "https://github.com/DLu/oscar_data",
-  "note": "Acting = lead and supporting actor and actress, 1,868 nominations and 378 wins. Scottish = born in Scotland, plus Tilda Swinton; born-in-Scotland only gives 0.5% of nominations and 0.3% of wins. Population: US, UK, Canada, Australia, Ireland, New Zealand and the English-speaking Caribbean, 2024-25 (496m). Scotland's share was higher in earlier decades (about 2.5% in 1930), so today's figure understates the gap.",
+  "note": "Acting = lead and supporting actor and actress, 1,868 nominations and 378 wins. Scottish = born in Scotland, plus Tilda Swinton. Population: US, UK, Canada, Australia, Ireland, New Zealand and the English-speaking Caribbean, 2024-25 (496m). Scotland's share was higher in earlier decades (about 2.5% in 1930), so today's figure understates the gap.",
   "handle": "@EconChrisClarke",
   "xType": "category",
   "categories": [
-    "English-speaking population",
-    "Acting nominations",
-    "Acting wins"
+    "Population",
+    "Nominations",
+    "Wins"
   ],
   "format": {
     "prefix": "",
@@ -1596,12 +1596,12 @@ function drawHBars(ctx, P, L, R, innerW, pT, pB){
   let mx = Math.max(0, Math.max.apply(null, vals));
   if(mn === mx) mx = mn + 1;
 
-  ctx.font = '500 ' + (T.szAxis*s) + 'px ' + T.fBody;
+  ctx.font = '600 ' + (T.szAxis*s*1.4) + 'px ' + T.fBody;
   let catW = 0;
   cats.forEach(c => { catW = Math.max(catW, ctx.measureText(String(c)).width); });
   catW = Math.min(catW, innerW*0.44);
 
-  ctx.font = '700 ' + (T.szLabel*s) + 'px ' + T.fBody;
+  ctx.font = '700 ' + (T.szLabel*s*1.4) + 'px ' + T.fBody;
   let valW = 0;
   vals.forEach(v => { valW = Math.max(valW, ctx.measureText(fmt(v)).width); });
 
@@ -1613,7 +1613,7 @@ function drawHBars(ctx, P, L, R, innerW, pT, pB){
   const zero = X(0);
 
   const ph = pB - pT, rowH = ph/n;
-  const nS = S.length, barH = Math.min(rowH*0.62/nS, T.szLabel*s*2.4);
+  const nS = S.length, barH = Math.min(rowH*0.72/nS, T.szLabel*s*4.4);
 
   if(anyNeg && anyPos){
     ctx.strokeStyle = T.zero; ctx.lineWidth = Math.max(1, s*0.8);
@@ -1624,12 +1624,12 @@ function drawHBars(ctx, P, L, R, innerW, pT, pB){
   cats.forEach((c,i)=>{
     const cy = pT + (i+0.5)*rowH;
 
-    ctx.font = '500 ' + (T.szAxis*s) + 'px ' + T.fBody;
+    ctx.font = '600 ' + (T.szAxis*s*1.4) + 'px ' + T.fBody;
     ctx.fillStyle = isHi(c, i) === false ? T.muted : T.ink;
     ctx.textAlign = 'right';
     let lab = String(c);
     while(ctx.measureText(lab).width > catW && lab.length > 4) lab = lab.slice(0,-2)+'…';
-    ctx.fillText(lab, L + catW, cy + T.szAxis*s*0.36);
+    ctx.fillText(lab, L + catW, cy + T.szAxis*s*1.4*0.36);
     ctx.textAlign = 'left';
 
     S.forEach((se,si)=>{
@@ -1643,11 +1643,11 @@ function drawHBars(ctx, P, L, R, innerW, pT, pB){
       ctx.roundRect(x0, by, w, barH*0.86, 2*s);
       ctx.fill();
 
-      ctx.font = '700 ' + (T.szLabel*s) + 'px ' + T.fBody;
+      ctx.font = '700 ' + (T.szLabel*s*1.4) + 'px ' + T.fBody;
       ctx.fillStyle = labelColour(col, hi);
       ctx.textAlign = v < 0 ? 'right' : 'left';
       ctx.fillText(fmt(v), v < 0 ? x0 - gutter : x0 + w + gutter,
-                   by + barH*0.43 + T.szLabel*s*0.36);
+                   by + barH*0.43 + T.szLabel*s*1.4*0.36);
       ctx.textAlign = 'left';
 
       HIT.push({x:(v<0?x0:x0+w), y:by+barH*0.43, cx:x0+w/2, cy:by+barH*0.43,
