@@ -55,7 +55,13 @@ def wiki_api(params):
 
 
 TARGETS = {'Q22': 'Scotland', 'Q25': 'Wales', 'Q21': 'England', 'Q26': 'Ireland', 'Q27': 'Ireland',
-           'Q22890': 'Ireland', 'Q408': 'Australia'}
+           'Q22890': 'Ireland', 'Q408': 'Australia',
+           # historical states, which Wikidata keeps as separate items from the modern countries
+           'Q230791': 'Scotland',            # Kingdom of Scotland
+           'Q179876': 'England',             # Kingdom of England
+           'Q1483510': 'Wales', 'Q816814': 'Wales',   # Principality of Wales, Kingdom of Gwynedd
+           'Q215530': 'Ireland', 'Q844250': 'Ireland', 'Q31747': 'Ireland',  # Kingdom/Lordship of Ireland, Irish Free State
+           'Q18348382': 'Australia'}         # Colony of New South Wales
 
 
 def resolve_places(places):
